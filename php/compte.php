@@ -2,18 +2,14 @@
 
 require_once('./bibli_gazette.php');
 require_once('./bibli_generale.php');
-
-define('NOM_MAX_LENGTH', 50);
-define('PRENOM_MAX_LENGTH', 50);
-define('EMAIL_MAX_LENGTH', 100);
-define('PASSE_MAX_LENGTH', 20);
-define('PASSE_MIN_LENGTH', 4);
-
-
+require_once('./constantes.php');
 
 ob_start();
 session_start();
 
+if(!estAuthentifie()) {
+    header("Location: ../index.php");
+}
 affDebutMenuEntete('Mon compte');
 
 $erreurs = [];
@@ -29,7 +25,7 @@ if (isset($_POST['btnModifierPass'])) {
 }
 
 
-affFormulaireInfosPerso($bd, $erreurs);
+affFormulaireInfos($bd, $erreurs);
 affFormulaireMotDePasse($erreursPass);
 affPiedFin();
 ob_end_flush();
@@ -93,28 +89,16 @@ function traitementModificationsInfos(mysqli $bd): array {
         $email = trim($email);
     }
 
-    // Récupération du checkbox spam
     $mailsPourris = isset($_POST['cbSpam']) && $_POST['cbSpam'] == '1' ? 1 : 0;
 
-    // Vérification du mot de passe
     $password = isset($_POST['pass']) ? (string) $_POST['pass'] : '';
-    $pseudo = $_SESSION['pseudo'];
+    $pseudo = $_SESSION['pseudo']; // Ici on peut juste mettre $pseudo = $_SESSION['pseudo']
+    // car cette fonction est executé uniquement si l'utilisateur est authentifié
 
-    if ($password === '') {
-        $erreurs[] = "Le mot de passe est requis.";
-        return $erreurs;
-    }
-
-    $hash = getHashPassword($bd, $pseudo);
-
-    if ($hash === false) {
-        $erreurs[] = "Pseudo ou mot de passe invalide.";
-        return $erreurs;
-    }
-
-    if (!password_verify($password, $hash)) {
-        $erreurs[] = "Pseudo ou mot de passe invalide.";
-        return $erreurs;
+    // Vérification du mot de passe
+    $res = erreursAuthentification($bd, $pseudo, $password);
+    if($res  !== false ) {
+        $erreurs[] = $res;
     }
 
     // Si aucune erreur on met à jour les données utilisateurs
@@ -136,7 +120,7 @@ function traitementModificationsInfos(mysqli $bd): array {
  * @param   array       $erreurs Tableau associatifs erreurs/succes (clé => message)
  * @return  void
  */
-function affFormulaireInfosPerso($bd, array $erreurs): void {
+function affFormulaireInfos($bd, array $erreurs): void {
     echo '<section id="modifierInfos">',
             '<h2>Informations personnelles</h2>',
             '<p>Vous pouvez modifier les informations personnelles suivantes (le mot de passe doit être saisi pour validation).</p>';
@@ -169,9 +153,7 @@ function affFormulaireInfosPerso($bd, array $erreurs): void {
         $radSexeValue = $infosUtilisateur['utCivilite'];
         $cbSpamChecked = ($infosUtilisateur['utMailsPourris'] == 1) ? 'checked' : '';
     } else {
-        $nomValue = $prenomValue = $emailValue = '';
-        $radSexeValue = '';
-        $cbSpamChecked = '';
+        $nomValue = $prenomValue = $emailValue = $radSexeValue = $cbSpamChecked = '';
     }
 
     $checked1 = ($radSexeValue == 'h') ? ' checked' : '';
@@ -252,25 +234,21 @@ function traitementModificationMotDePasse(mysqli $bd): array {
         return $erreurs;
     }
 
-    $hash = getHashPassword($bd, $pseudo);
-
-    if ($hash === false) {
-        $erreurs[] = "Erreur lors de la récupération de vos informations.";
-        return $erreurs;
-    }
-
-    if (!password_verify($passActuel, $hash)) {
+    $authErr = erreursAuthentification($bd, $pseudo, $passActuel);
+    if ($authErr !== false) {
         $erreurs[] = "Le mot de passe actuel est incorrect.";
-        return $erreurs;
     }
+
 
     $erreurMotDePasse = checkPassword($passNouveau, PASSE_MIN_LENGTH, PASSE_MAX_LENGTH);
     if ($erreurMotDePasse !== false) {
         $erreurs[] = $erreurMotDePasse;
     }
 
-    if ($passNouveau !== $passConfirm) {
-        $erreurs[] = "Le nouveau mot de passe et sa confirmation ne correspondent pas.";
+    // Vérification que le nouveau mot de passe correspond à sa confirmation
+    $erreurMatch = checkPasswordMatch($passNouveau, $passConfirm);
+    if ($erreurMatch !== false) {
+        $erreurs[] = $erreurMatch;
     }
 
     if (empty($erreurs)) {

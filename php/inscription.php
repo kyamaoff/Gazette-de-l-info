@@ -2,21 +2,15 @@
 
 require_once('./bibli_gazette.php');
 require_once('./bibli_generale.php');
+require_once('./constantes.php');
 
-define('PSEUDO_MAX_LENGTH', 20);
-define('NOM_MAX_LENGTH', 50);
-define('PRENOM_MAX_LENGTH', 50);
-define('EMAIL_MAX_LENGTH', 100);
-define('PASSE_MAX_LENGTH', 20);
-
+ob_start();
 session_start();
 
 if (estAuthentifie()) {
-    header('Location: protegee.php');
+    header('Location: compte.php');
     exit();
 }
-
-ob_start();
 
 affDebutMenuEntete('Inscription');
 
@@ -40,13 +34,12 @@ ob_end_flush();
 function traitementInscriptionL(): array {
     $erreurs = [];
 
-    $required_params = ['pseudo', 'nom', 'prenom', 'naissance', 'email', 'passe1', 'passe2', 'btnInscription'];
-    $optional_params = ['cbCGU', 'cbSpam', 'radSexe'];
+    $required_params = ['pseudo', 'nom', 'prenom', 'naissance', 'email', 'passe1', 'passe2', 'cbCGU', 'cbSpam','btnInscription'];
+    $optional_params = ['radSexe'];
 
     if (!parametresControle('post', $required_params, $optional_params)) {
         sessionExit('../index.php');
     }
-
 
     // Vérification du pseudo
     $pseudo = isset($_POST['pseudo']) ? $_POST['pseudo'] : '';
@@ -101,7 +94,7 @@ function traitementInscriptionL(): array {
 
     // Vérification des mots de passe
     $passe1 = isset($_POST['passe1']) ? $_POST['passe1'] : '';
-    $erreurPassword1 = checkPassword($passe1, 4, PASSE_MAX_LENGTH);
+    $erreurPassword1 = checkPassword($passe1, PASSE_MIN_LENGTH, PASSE_MAX_LENGTH);
     if ($erreurPassword1 !== false) {
         $erreurs[] = $erreurPassword1;
     }
@@ -110,6 +103,13 @@ function traitementInscriptionL(): array {
     $erreurPasswordMatch = checkPasswordMatch($passe1, $passe2);
     if ($erreurPasswordMatch !== false) {
         $erreurs[] = $erreurPasswordMatch;
+    }
+
+    // Vérification des condition générale d'utilisation
+    $cgu = isset($_POST['cbCGU']) ? $_POST['cbCGU'] : '';
+    $erreurCGU = checkCGU($cgu);
+    if($erreurCGU !== false) {
+        $erreurs[] = $erreurCGU;
     }
 
     // Vérifications nécessitant une connexion à la base de données

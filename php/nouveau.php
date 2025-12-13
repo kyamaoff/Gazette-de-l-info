@@ -81,15 +81,15 @@ function traitementNouvelArticle($bd): array {
             $id = mysqli_insert_id($bd);
             $success_msg = "Votre article a été créé avec succès.";
 
-            // Traitement de l'image si présente
-            if (!empty($f) && $f['error'] === 0) {
-                $image_err = processAndUploadImage($f, $id);
-                if ($image_err !== '') {
-                    $success_msg .= " Cependant, " . $image_err;
-                } else {
-                    $success_msg .= " L'image a été uploadée et traitée avec succès.";
-                }
-            }
+            // // Traitement de l'image si présente
+            // if (!empty($f) && $f['error'] === 0) {
+            //     $image_err = processAndUploadImage($f, $id);
+            //     if ($image_err !== '') {
+            //         $success_msg .= " Cependant, " . $image_err;
+            //     } else {
+            //         $success_msg .= " L'image a été uploadée et traitée avec succès.";
+            //     }
+            // }
 
             return ['success' => $success_msg];
         } else {

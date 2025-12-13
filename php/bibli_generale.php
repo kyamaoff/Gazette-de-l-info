@@ -758,3 +758,33 @@ function redirectionIntelligente(string $defaut = '../index.php'): void {
     }
     exit();
 }
+
+
+/**
+ * Vérifie l'authentification d'un utilisateur.
+ *
+ * @param   mysqli      $bd         Connexion à la base de données
+ * @param   string      $pseudo     Pseudo saisi par l'utilisateur
+ * @param   string      $password   Mot de passe saisi par l'utilisateur
+ *
+ * @return string|false             Si l'authentificatio échoue : message d'erreur sinon false
+ */
+function erreursAuthentification(mysqli $bd, string $pseudo, string $password): string|false
+{
+
+    if ($password === '') {
+        return "Le mot de passe est requis.";
+    }
+
+    $hash = getHashPassword($bd, $pseudo);
+
+    if ($hash === false) {
+        return "Pseudo ou mot de passe invalide.";
+    }
+
+    if (!password_verify($password, $hash)) {
+        return "Pseudo ou mot de passe invalide.";
+    }
+
+    return false;
+}

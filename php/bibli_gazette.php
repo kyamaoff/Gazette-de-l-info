@@ -499,6 +499,10 @@ function insertArticle(mysqli $bd, string $titre, string $resume, string $texte,
 
 /**
  * Vérifie qu'une chaîne ne contient pas de tags HTML
+ *
+ * @param   string  $chaine             chaine de caractère à vérifier
+ * @param   string  $nomChamp           champ associé au text à vérifier
+ *                                      (exemple titre :, pseudo :, )
  */
 function checkNoHTML(string $chaine, string $nomChamp): string|false {
     if (trim($chaine) === '') {
@@ -515,10 +519,10 @@ function checkNoHTML(string $chaine, string $nomChamp): string|false {
 /**
  * Valide un fichier image uploadé selon les critères spécifiés.
  *
- * @param array $file Le tableau $_FILES['image']
- * @return string Message d'erreur si invalide, chaîne vide sinon
+ * @param   array   $file       Le tableau $_FILES['image']
+ * @return  string              Message d'erreur si invalide, chaîne vide sinon
  */
-function validateImage(array $file): string {
+function validateImage(array $file): string {      
     $err = '';
 
     switch ($file['error']) {
@@ -530,15 +534,14 @@ function validateImage(array $file): string {
             $err = "Erreur de transfert de '{$file['name']}'.";
             break;
         case 4:
-            // Pas d'image, mais comme on vérifie si présente, cela ne devrait pas arriver ici
             break;
         default:
             $err = "Erreur inconnue lors de l'upload de l'image.";
     }
 
-    // Vérification supplémentaire de la taille (anti-piratage)
+    // Vérification supplémentaire de la taille
     if ($err === '' && $file['size'] > CONST_FILE_SIZE_MAX) {
-        $err = "'{$file['name']}' est trop gros (plus de 100 Ko). Tentative de piratage ?";
+        $err = "'{$file['name']}' est trop gros (plus de 100 Ko)";
     }
 
     // Vérification de l'extension
@@ -569,44 +572,3 @@ function validateImage(array $file): string {
     return $err;
 }
 
-/**
- * Traite et upload l'image : redimensionne si nécessaire et déplace vers upload/id.jpg
- *
- * @param array $file Le tableau $_FILES['image']
- * @param int $id L'ID de l'article
- * @return string Message d'erreur si échec, chaîne vide sinon
- */
-function processAndUploadImage(array $file, int $id): string {
-    if (!@is_uploaded_file($file['tmp_name'])) {
-        return "une erreur interne est survenue lors du transfert de l'image.";
-    }
-
-    $path = '../upload/' . $id . '.jpg';
-
-    // Redimensionnement si nécessaire
-    list($width, $height) = getimagesize($file['tmp_name']);
-    if ($width !== 248 || $height !== 186) {
-        $src = @imagecreatefromjpeg($file['tmp_name']);
-        if ($src === false) {
-            return "une erreur est survenue lors du redimensionnement de l'image.";
-        }
-        $dst = @imagescale($src, 248, 186);
-        if ($dst === false) {
-            imagedestroy($src);
-            return "une erreur est survenue lors du redimensionnement de l'image.";
-        }
-        if (!@imagejpeg($dst, $path, 90)) {
-            imagedestroy($src);
-            imagedestroy($dst);
-            return "une erreur est survenue lors de l'enregistrement de l'image.";
-        }
-        imagedestroy($src);
-        imagedestroy($dst);
-    } else {
-        if (!@move_uploaded_file($file['tmp_name'], $path)) {
-            return "une erreur interne est survenue lors du transfert de l'image.";
-        }
-    }
-
-    return '';
-}

@@ -2,7 +2,6 @@
 require_once('./bibli_gazette.php');
 require_once('./bibli_generale.php');
 
-
 session_start();
 ob_start();
 
@@ -15,9 +14,15 @@ affDebutMenuEntete('Connexion');
 $erreurs = traitementConnexion();
 affFormulaire($erreurs);
 affPiedFin();
+ob_end_flush();
+
 /**
  * Traite la tentative de connexion.
- * @return array    tableau des erreurs ( si vide => aucune erreurs)
+ *
+ * En cas d'erreurs renvoie un tableau d'erreurs
+ * sinon redirige l'utilisateur vers la page précedente
+ *
+ * @return array    tableau des erreurs ( si vide aucune erreurs)
  */
 function traitementConnexion(): array {
     $erreurs = [];
@@ -33,30 +38,19 @@ function traitementConnexion(): array {
         $erreurs[] = "Le pseudo est requis.";
     }
 
-    if ($password === '') {
-        $erreurs[] = "Le mot de passe est requis.";
+    $bd = bdConnect();
+
+    $res = erreursAuthentification($bd, $pseudo, $password);
+    if($res  !== false )  {
+        $erreurs[] = $res;
     }
+
+    mysqli_close($bd);
 
     if (!empty($erreurs)) {
         return $erreurs;
     }
 
-    $bd = bdConnect();
-    $hash = getHashPassword($bd, $pseudo);
-
-    if ($hash === false) {
-        $erreurs[] = "Pseudo ou mot de passe invalide.";
-        mysqli_close($bd);
-        return $erreurs;
-    }
-
-    if (!password_verify($password, $hash)) {
-        $erreurs[] = "Pseudo ou mot de passe invalide.";
-        mysqli_close($bd);
-        return $erreurs;
-    }
-
-    mysqli_close($bd);
     $_SESSION['pseudo'] = $pseudo;
 
     header("Location: ../index.php");
@@ -67,7 +61,7 @@ function traitementConnexion(): array {
 
 /**
  * Affiche les erreurs si présentes, puis le formulaire de connexion.
- * @param   array $erreurs  tableau d'erreurs
+ * @param   array        $erreurs  tableau d'erreurs
  *
  * @return void
  */
